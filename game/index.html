@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kebun Empat Musim</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#101b12;color:#f0fdf4;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;height:100%}
+  body{overflow:hidden}
+  .wrap{max-width:1280px;height:100vh;max-height:720px;margin:0 auto;padding:8px 12px 10px;display:flex;flex-direction:column}
+  h1{font-size:20px;margin:2px 0 4px;text-align:center}
+  h1 span{color:#facc15}
+  .sub{text-align:center;color:#bbf7d0;margin:0 0 8px;font-size:13px}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#16261a;border:1px solid #2d4a33;border-radius:10px;padding:6px 10px;margin-bottom:8px}
+  .hud .stat{background:#1d3322;border:1px solid #3f6212;border-radius:8px;padding:5px 9px;font-size:13px;white-space:nowrap}
+  .hud .stat b{color:#facc15}
+  .hud .stat.combo b{color:#fb923c}
+  .hud button,.overlay button{background:#facc15;color:#111827;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:13px}
+  .hud button.secondary{background:#1d3322;color:#f0fdf4;border:1px solid #3f6212}
+  .oddsbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#12200f;border:1px solid #2d4a33;border-radius:10px;padding:5px 10px;margin-bottom:8px;font-size:12px}
+  .oddsbar .odd{background:#1d3322;border:1px solid #3f6212;border-radius:8px;padding:4px 8px;white-space:nowrap}
+  .oddsbar .trade{color:#fde68a;font-weight:600}
+  .invbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#12200f;border:1px solid #2d4a33;border-radius:10px;padding:5px 10px;margin-bottom:8px;font-size:12px}
+  .invbar .lbl{font-weight:700;color:#facc15;white-space:nowrap}
+  .seedchip{background:#1d3322;border:1px solid #3f6212;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px;color:#f0fdf4;font-family:inherit}
+  .seedchip.sel{background:#facc15;color:#111827;font-weight:700;border-color:#facc15}
+  .seedchip:disabled{opacity:.45;cursor:default}
+  .harv{color:#d1fae5;white-space:nowrap}
+  .mainrow{display:flex;gap:8px;flex:1 1 auto;min-height:0}
+  .logpanel{width:250px;flex:0 0 250px;background:#0c1a10;border:1px solid #2d4a33;border-radius:12px;padding:8px 10px;overflow:hidden;display:flex;flex-direction:column}
+  .logpanel h3{margin:0 0 6px;font-size:14px;color:#facc15}
+  .logpanel ul{list-style:none;margin:0;padding:0;overflow-y:auto;font-size:12px;line-height:1.5}
+  .logpanel li{border-bottom:1px solid #1d3322;padding:3px 0;color:#d1fae5}
+  .logpanel li .t{color:#86efac;font-weight:700}
+  .stage{position:relative;flex:1 1 auto;min-height:0;background:#0c1a10;border:1px solid #2d4a33;border-radius:12px;overflow:hidden}
+  canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+  .overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:rgba(4,12,6,.82);text-align:center;padding:12px;overflow-y:auto}
+  .overlay.hidden{display:none}
+  .card{background:#16261a;border:1px solid #3f6212;border-radius:14px;padding:14px 22px;max-width:620px;width:100%;margin:auto}
+  .card h2{margin:0 0 6px;font-size:25px}
+  .card p{margin:4px 0;color:#d1fae5;line-height:1.45;font-size:14px}
+  .card .keys{font-size:13px;color:#86efac}
+  .card button{margin-top:12px;font-size:16px;padding:10px 18px}
+  .winstats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:14px 0}
+  .winstats div{background:#1d3322;border:1px solid #3f6212;border-radius:8px;padding:10px}
+  .winstats b{display:block;font-size:20px;color:#facc15}
+  .rank{font-size:18px;color:#facc15;font-weight:700;margin:4px 0}
+  .rank .stars{letter-spacing:4px}
+  .help{text-align:center;color:#86efac;font-size:12px;margin-top:6px}
+  @media (max-width:640px){h1{font-size:18px}.winstats{grid-template-columns:1fr 1fr}.card h2{font-size:22px}.mainrow{flex-direction:column}.logpanel{width:auto;flex:0 0 auto;max-height:130px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kebun <span>Empat Musim</span></h1>
+  <p class="sub">Olah tanah, tanam benih, siram, dan panen — 4 hari, 4 musim: Semi, Panas, Gugur, Dingin. Pak Jo si Pedagang Pasar datang tiap pagi membawa tawaran.</p>
+
+  <div class="hud" aria-label="HUD">
+    <div class="stat">Skor: <b id="score">0</b></div>
+    <div class="stat combo">Combo: <b id="combo">x1</b></div>
+    <div class="stat">Panen: <b id="harvested">0</b></div>
+    <div class="stat">Hari: <b id="day">1/4</b></div>
+    <div class="stat">Musim: <b id="season">Semi 🌱</b></div>
+    <div class="stat">Waktu: <b id="time">60</b> dtk</div>
+    <button id="pauseBtn" type="button" title="Jeda / lanjut (P)">Jeda (P)</button>
+    <button id="muteBtn" type="button" title="Matikan / nyalakan suara (M)">Suara: Nyala</button>
+    <button id="restartBtn" type="button" class="secondary" title="Mulai ulang (R)">Ulangi (R)</button>
+  </div>
+
+  <div class="oddsbar" aria-label="Peluang dan pilihan">
+    <span class="odd" id="oddsWeed">🌱 Gulma: 11%/petak</span>
+    <span class="odd" id="oddsStar">⭐ Bintang: 5%/hari</span>
+    <span class="odd" id="oddsBee">🐝 Lebah: aktif</span>
+    <span class="odd" id="oddsNext">Hari berikut: Panas ☀️ (15 dtk)</span>
+    <span class="trade" id="tradeoff">Pilihan: ⭐ +50 tapi 3 gulma tumbuh • 🍯 Madu 2x tapi gulma lebih cepat • 💧 Siram = tumbuh 2x</span>
+  </div>
+
+  <div class="invbar" aria-label="Inventory benih dan panen">
+    <span class="lbl">🎒 Benih:</span>
+    <button class="seedchip sel" id="seed-0" type="button">🥕 Wortel ×<span id="seedcount-0">6</span></button>
+    <button class="seedchip" id="seed-1" type="button">🍅 Tomat ×<span id="seedcount-1">4</span></button>
+    <button class="seedchip" id="seed-2" type="button">🎃 Labu ×<span id="seedcount-2">2</span></button>
+    <button class="seedchip" id="seed-3" type="button">🍉 Semangka ×<span id="seedcount-3">1</span></button>
+    <button class="seedchip" id="seed-4" type="button">⭐ Bintang ×<span id="seedcount-4">0</span></button>
+    <span class="harv" id="harvestBar">Panen: 🥕×0 🍅×0 🎃×0 🍉×0 ⭐×0</span>
+  </div>
+
+  <div class="mainrow">
+  <div class="stage">
+    <canvas id="gameCanvas" width="1280" height="720" aria-label="Kebun 1280 kali 720"></canvas>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="card">
+        <h2>Kebun Empat Musim</h2>
+        <p>Kamu petani di lereng bukit. Dalam 60 detik — 4 hari, 4 musim — olah 18 petak tanah, tanam benih, siram sampai matang, lalu panen sebanyak mungkin. Tiap musim mengubah cara tanaman tumbuh.</p>
+        <p><b>🥕 Wortel +10 (6 dtk) &nbsp; 🍅 Tomat +15 (8 dtk) &nbsp; 🎃 Labu +25 (12 dtk) &nbsp; 🍉 Semangka +30 (16 dtk) &nbsp; ⭐ Bintang +50 (langka!)</b></p>
+        <p class="keys">Cara main: klik petak kosong untuk mencangkul • klik petak olahan untuk menanam benih terpilih • klik tanaman untuk menyiram (tumbuh 2x) • klik tanaman matang untuk memanen. Gulma 🌱 memperlambat tanaman di sebelahnya — cabut! Lebah 🐝 mengubah tanaman jadi Madu (panen 2x). Di musim Dingin tanaman bisa membeku — klik untuk mencairkan. Pak Jo si Pedagang Pasar datang tiap pagi dengan tawaran.</p>
+        <p class="keys">Empat musim: Semi (normal) • Panas (tumbuh 1,3x, air cepat kering) • Gugur (angin meniup benih liar ke petak kosong) • Dingin (tumbuh 0,7x, tanaman bisa beku). Panen beruntun menaikkan combo (maks x5). Peluang dan trade-off ada di bar atas; semua tercatat di Catatan Kebun.</p>
+        <p class="keys">Klik petak untuk bergerak + beraksi &nbsp;•&nbsp; Panah / WASD: jalan &nbsp;•&nbsp; Spasi: aksi &nbsp;•&nbsp; 1–5: pilih benih &nbsp;•&nbsp; P: jeda &nbsp;•&nbsp; R: ulangi &nbsp;•&nbsp; M: suara</p>
+        <button id="startBtn" type="button">Mulai Bertani</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="traderOverlay">
+      <div class="card">
+        <h2>🧑‍🦳 Pak Jo — Pedagang Pasar</h2>
+        <p id="traderOffer">Selamat pagi! Ada tawaran untukmu.</p>
+        <p class="keys" id="traderHint">Terima kalau kamu mampu — tawaran berubah tiap pagi.</p>
+        <button id="acceptOffer" type="button">Terima Tawaran</button>
+        <button id="declineOffer" type="button" class="secondary" style="background:#1d3322;color:#f0fdf4;border:1px solid #3f6212">Tolak</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="winOverlay">
+      <div class="card">
+        <h2>Panen Selesai!</h2>
+        <p class="rank" id="winRank">Petani Andal <span class="stars">★</span></p>
+        <p id="winMsg">Waktu habis! Kebunmu menghasilkan panen yang baik hari ini.</p>
+        <p id="winTree">Pohon Panen: Tunas 🌱</p>
+        <div class="winstats">
+          <div>Skor Akhir<b id="winScore">0</b></div>
+          <div>Tanaman Dipanen<b id="winHarvested">0</b></div>
+          <div>Combo Tertinggi<b id="winBestCombo">x1</b></div>
+          <div>Akurasi<b id="winAccuracy">0%</b></div>
+        </div>
+        <button id="againBtn" type="button">Bertani Lagi</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="card">
+        <h2>Jeda</h2>
+        <p>Kebun sedang dijeda. Istirahat sebentar, lalu lanjut lagi.</p>
+        <button id="resumeBtn" type="button">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+  <aside class="logpanel" aria-label="Catatan Kebun">
+    <h3>📖 Catatan Kebun</h3>
+    <ul id="gardenLog"></ul>
+  </aside>
+  </div>
+
+  <p class="help">Klik petak: cangkul • tanam • siram • panen &nbsp;•&nbsp; Gulma jangan dibiarkan &nbsp;•&nbsp; P untuk jeda &nbsp;•&nbsp; R untuk ulangi &nbsp;•&nbsp; M untuk suara &nbsp;•&nbsp; Catatan Kebun di kanan mencatat perubahan</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var W = 1280, H = 720;
+  var canvas = document.getElementById("gameCanvas");
+  var ctx = canvas ? canvas.getContext("2d") : null;
+
+  // --- Data: 5 benih, 4 musim, 4 tawaran pedagang ---
+  var CROPS = [
+    {emoji:"🥕", name:"Wortel",  points:10, grow:6,  color:"#f97316"},
+    {emoji:"🍅", name:"Tomat",   points:15, grow:8,  color:"#ef4444"},
+    {emoji:"🎃", name:"Labu",    points:25, grow:12, color:"#ea580c"},
+    {emoji:"🍉", name:"Semangka",points:30, grow:16, color:"#16a34a", big:true},
+    {emoji:"⭐", name:"Bintang", points:50, grow:10, color:"#facc15", rare:true}
+  ];
+  var SEASONS = [
+    {name:"Semi",  emoji:"🌱", skyTop:"#86efac", skyMid:"#bbf7d0", skyBot:"#dcfce7", ground:"#78350f", grass:"#16a34a", growth:1.0,  desc:"Tumbuh Normal"},
+    {name:"Panas", emoji:"☀️", skyTop:"#38bdf8", skyMid:"#7dd3fc", skyBot:"#bae6fd", ground:"#92400e", grass:"#22c55e", growth:1.3,  desc:"Tumbuh 1,3x — Air Cepat Kering!"},
+    {name:"Gugur", emoji:"🍂", skyTop:"#fb923c", skyMid:"#fdba74", skyBot:"#fed7aa", ground:"#7c2d12", grass:"#b45309", growth:1.0,  desc:"Angin Meniup Benih Liar!"},
+    {name:"Dingin",emoji:"❄️", skyTop:"#93c5fd", skyMid:"#bfdbfe", skyBot:"#e0f2fe", ground:"#475569", grass:"#e2e8f0", growth:0.7,  desc:"Tumbuh 0,7x — Tanaman Bisa Beku!"}
+  ];
+  var DAY_LEN = 15, DAYS = 4, GAME_LEN = 60;
+  function dayFor(elapsed){ return Math.min(DAYS, Math.floor(elapsed / DAY_LEN) + 1); }
+  function seasonForDay(day){ return SEASONS[Math.max(0, Math.min(DAYS, day) - 1)]; }
+  function seasonIndex(elapsed){ return dayFor(elapsed) - 1; }
+  function cropByName(name){
+    for (var i=0;i<CROPS.length;i++){ if (CROPS[i].name === name) return CROPS[i]; }
+    return CROPS[0];
+  }
+  function cropPoints(name){ return cropByName(name).points; }
+  function comboFor(streak){
+    if (streak >= 20) return 5;
+    if (streak >= 15) return 4;
+    if (streak >= 10) return 3;
+    if (streak >= 5) return 2;
+    return 1;
+  }
+  function comboPoints(base, combo){ return base * combo; }
+  function treeStage(score){
+    if (score >= 300) return 2;
+    if (score >= 150) return 1;
+    return 0;
+  }
+  function treeStageName(score){
+    return ["Tunas 🌱", "Berbunga 🌸", "Berbuah Lebat 🍎"][treeStage(score)];
+  }
+  // Lebah Madu: jalur sinus deterministik melintasi kebun (melewati semua baris petak).
+  function beePos(t){
+    var span = W + 200;
+    var x = ((t * 120) % span + span) % span - 100;
+    return {x:x, y:320 + Math.sin(t * 1.5) * 160};
+  }
+  // Angin musim Gugur: 0 di luar Gugur, meniup ke kanan-kiri.
+  function windFor(elapsed){
+    if (dayFor(elapsed) !== 3) return 0;
+    return 40 + 20 * Math.sin(elapsed * 0.8);
+  }
+  // --- Geometri ladang: 6 kolom x 3 baris petak ---
+  var FIELD = {x:190, y:170, w:140, h:120, gap:12, cols:6, rows:3};
+  function plotRect(col, row){
+    return {x: FIELD.x + col * (FIELD.w + FIELD.gap), y: FIELD.y + row * (FIELD.h + FIELD.gap), w: FIELD.w, h: FIELD.h};
+  }
+  function plotAt(px, py){
+    for (var r=0;r<FIELD.rows;r++) for (var c=0;c<FIELD.cols;c++){
+      var rc = plotRect(c, r);
+      if (px >= rc.x && px <= rc.x + rc.w && py >= rc.y && py <= rc.y + rc.h) return state.plots[r * FIELD.cols + c];
+    }
+    return null;
+  }
+  function plotCenter(p){
+    var rc = plotRect(p.col, p.row);
+    return {x: rc.x + rc.w / 2, y: rc.y + rc.h / 2};
+  }
+  function neighbours(p){
+    var out = [];
+    for (var i=0;i<state.plots.length;i++){
+      var q = state.plots[i];
+      if (q === p) continue;
+      if (Math.abs(q.col - p.col) + Math.abs(q.row - p.row) === 1) out.push(q);
+    }
+    return out;
+  }
+  function hasWeedNeighbour(p){
+    var ns = neighbours(p);
+    for (var i=0;i<ns.length;i++){ if (ns[i].weed) return true; }
+    return false;
+  }
+  // Laju tumbuh per detik untuk satu petak (0..1 dibagi detik tumbuh).
+  function growthRate(p){
+    if (p.state !== "planted" || p.frozen) return 0;
+    var rate = (1 / p.crop.grow) * seasonForDay(state.day).growth;
+    if (p.watered > 0) rate *= 2;
+    if (hasWeedNeighbour(p)) rate *= 0.5;
+    return rate;
+  }
+  function stageOf(p){
+    if (p.state !== "planted") return -1;
+    if (p.growth >= 1) return 3;
+    if (p.growth >= 0.67) return 2;
+    if (p.growth >= 0.34) return 1;
+    return 0;
+  }
+  // --- v4: peluang terlihat + trade-off + Catatan Kebun ---
+  function oddsFor(elapsed){
+    var day = dayFor(elapsed);
+    return {
+      weed: day === 3 ? 17 : 11,
+      star: 5,
+      bee: true,
+      wildSeed: day === 3 ? 20 : 0
+    };
+  }
+  function nextDayInfo(elapsed){
+    var day = dayFor(elapsed);
+    if (day >= DAYS) return {name:"Dingin", emoji:"❄️", inSeconds:0, last:true, day:DAYS};
+    var next = SEASONS[day];
+    return {name:next.name, emoji:next.emoji, inSeconds:Math.max(0, Math.ceil(day * DAY_LEN - elapsed)), last:false, day:day + 1};
+  }
+  function fmtTime(s){
+    var m = Math.floor(s / 60), ss = Math.floor(s % 60);
+    return (m < 10 ? "0" : "") + m + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+  function addLog(text){
+    state.log.push({t: state.elapsed, text: text});
+    if (state.log.length > 30) state.log.shift();
+    renderLog();
+  }
+  function renderLog(){
+    var ul = document.getElementById("gardenLog");
+    if (!ul) return;
+    ul.innerHTML = "";
+    var items = state.log.slice(-8).reverse();
+    for (var i = 0; i < items.length; i++){
+      var li = document.createElement("li");
+      var ts = document.createElement("span"); ts.className = "t"; ts.textContent = fmtTime(items[i].t) + " ";
+      li.appendChild(ts);
+      li.appendChild(document.createTextNode(items[i].text));
+      ul.appendChild(li);
+    }
+  }
+  function currentTradeoff(){
+    if (state.honeyBoost > 0) return "🍯 Madu aktif " + Math.ceil(state.honeyBoost) + " dtk — panen 2x, gulma lebih cepat!";
+    for (var i=0;i<state.plots.length;i++){
+      var p = state.plots[i];
+      if (p.state === "planted" && p.crop.rare && p.growth >= 1) return "⭐ Bintang matang: +50 — tapi 3 gulma sudah tumbuh saat ditanam!";
+      if (p.state === "planted" && p.honey && p.growth >= 1) return "🍯 Tanaman Madu matang: panen = poin 2x 10 dtk, gulma lebih cepat!";
+    }
+    return "Pilihan: ⭐ +50 tapi 3 gulma tumbuh • 🍯 Madu 2x tapi gulma lebih cepat • 💧 Siram = tumbuh 2x";
+  }
+  // --- Tawaran Pedagang Pasar, satu per hari ---
+  var OFFERS = [
+    {day:1, text:"Selamat pagi! Paket pagi untukmu: +2 benih 🥕 Wortel dan +1 benih 🍅 Tomat — gratis, dari Pak Jo.", kind:"gift", apply:function(){ state.seeds[0] += 2; state.seeds[1] += 1; }, can:function(){ return true; }, need:"Gratis!"},
+    {day:2, text:"Tukar 3 🍅 Tomat hasil panenmu dengan 2 benih 🎃 Labu. Tomatmu sekarang: {tomato}.", kind:"trade", apply:function(){ state.harvestedBy[1] -= 3; state.seeds[2] += 2; }, can:function(){ return state.harvestedBy[1] >= 3; }, need:"Butuh 3 🍅 panen"},
+    {day:3, text:"Beli 2 benih 🍉 Semangka seharga 20 poin. Skormu sekarang: {score}.", kind:"buy", apply:function(){ state.score -= 20; state.seeds[3] += 2; }, can:function(){ return state.score >= 20; }, need:"Butuh 20 poin"},
+    {day:4, text:"Tukar 2 🥕 Wortel hasil panenmu dengan 1 Benih Bintang ⭐ yang langka! Wortelmu sekarang: {carrot}.", kind:"trade", apply:function(){ state.harvestedBy[0] -= 2; state.seeds[4] += 1; }, can:function(){ return state.harvestedBy[0] >= 2; }, need:"Butuh 2 🥕 panen"}
+  ];
+  function offerForDay(day){
+    for (var i=0;i<OFFERS.length;i++){ if (OFFERS[i].day === day) return OFFERS[i]; }
+    return OFFERS[0];
+  }
+  function offerText(o){
+    return o.text.replace("{tomato}", String(state.harvestedBy[1]))
+                 .replace("{carrot}", String(state.harvestedBy[0]))
+                 .replace("{score}", String(state.score));
+  }
+  function openTrader(day){
+    state.traderOpen = true;
+    state.currentOffer = offerForDay(day);
+    var ov = document.getElementById("traderOverlay");
+    var txt = document.getElementById("traderOffer");
+    var hint = document.getElementById("traderHint");
+    if (txt) txt.textContent = offerText(state.currentOffer);
+    if (hint) hint.textContent = state.currentOffer.can() ? "Kamu mampu — " + state.currentOffer.need : "Belum cukup — " + state.currentOffer.need;
+    if (ov) ov.classList.remove("hidden");
+    updateHUD();
+  }
+  function closeTrader(){
+    state.traderOpen = false;
+    var ov = document.getElementById("traderOverlay");
+    if (ov) ov.classList.add("hidden");
+  }
+  function applyOffer(){
+    if (!state.currentOffer) return false;
+    if (!state.currentOffer.can()){
+      addPopup(W/2, 300, "Belum cukup!", "#f87171");
+      return false;
+    }
+    state.currentOffer.apply();
+    addLog("🤝 Pak Jo: tawaran Hari " + state.currentOffer.day + " diterima!");
+    closeTrader();
+    updateHUD(); updateInventory();
+    return true;
+  }
+
+  function newPlots(){
+    var plots = [];
+    for (var r=0;r<FIELD.rows;r++) for (var c=0;c<FIELD.cols;c++){
+      plots.push({col:c, row:r, state:"empty", crop:null, growth:0, watered:0, frozen:false, weed:false, honey:false, ripeNoted:false});
+    }
+    return plots;
+  }
+  var state = {
+    running:false, paused:false, over:false, soundOn:true, traderOpen:false,
+    score:0, streak:0, combo:1, bestCombo:1, harvested:0, harvestedBy:[0,0,0,0,0],
+    seeds:[6,4,2,1,0], selectedSeed:0,
+    clicks:0, hits:0, elapsed:0, timeLeft:GAME_LEN, day:1,
+    plots:newPlots(), farmer:{col:2, row:1},
+    popups:[], log:[], honeyBoost:0, treeStageShown:0, hudTimer:0,
+    weedTimer:9, wildTimer:5, lastFrame:0
+  };
+  var currentOffer = null;
+  var clouds = [
+    {x:120, y:60, s:1.0, v:8}, {x:520, y:34, s:0.7, v:12},
+    {x:900, y:80, s:1.2, v:6}, {x:1150, y:44, s:0.8, v:10}
+  ];
+  var dayBanner = null;
+
+  var audioCtx = null;
+  function tone(freq, dur, type, vol, delay){
+    if (!state.soundOn) return;
+    try{
+      if (!audioCtx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.08, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }catch(e){ /* suara opsional */ }
+  }
+  function soundPop(combo){ tone(420 + combo*110, 0.12, "sine", 0.1, 0); tone(630 + combo*110, 0.1, "sine", 0.07, 0.03); }
+  function soundTill(){ tone(140, 0.16, "triangle", 0.12, 0); tone(90, 0.2, "triangle", 0.1, 0.05); }
+  function soundPlant(){ tone(520, 0.12, "sine", 0.09, 0); tone(660, 0.12, "sine", 0.08, 0.06); }
+  function soundWater(){ tone(700, 0.1, "sine", 0.07, 0); tone(880, 0.12, "sine", 0.07, 0.07); tone(1040, 0.12, "sine", 0.06, 0.14); }
+  function soundHarvest(){ var n=[523,659,784]; for (var i=0;i<n.length;i++) tone(n[i], 0.14, "triangle", 0.1, i*0.06); }
+  function soundStar(){ var n=[784,988,1175,1568]; for (var i=0;i<n.length;i++) tone(n[i], 0.14, "triangle", 0.11, i*0.06); }
+  function soundBad(){ tone(220, 0.22, "sawtooth", 0.08, 0); tone(160, 0.28, "sawtooth", 0.08, 0.08); }
+  function soundWin(){ var n=[523,659,784,1046,1318]; for (var i=0;i<n.length;i++) tone(n[i], 0.26, "triangle", 0.12, i*0.13); }
+  function soundCrack(){ tone(300, 0.1, "square", 0.07, 0); tone(180, 0.14, "square", 0.06, 0.05); }
+  function soundHoney(){ var n=[880,1108,1318]; for (var i=0;i<n.length;i++) tone(n[i], 0.12, "sine", 0.09, i*0.05); }
+  function soundTrade(){ tone(660, 0.15, "triangle", 0.1, 0); tone(880, 0.2, "triangle", 0.1, 0.1); }
+
+  function setText(el, t){ if (el) el.textContent = t; }
+  function updateHUD(){
+    setText(document.getElementById("score"), String(state.score));
+    setText(document.getElementById("combo"), "x" + state.combo);
+    setText(document.getElementById("harvested"), String(state.harvested));
+    setText(document.getElementById("day"), state.day + "/4");
+    var s = seasonForDay(state.day);
+    var wind = windFor(state.elapsed);
+    setText(document.getElementById("season"), s.name + " " + s.emoji + (wind !== 0 ? " 💨 Angin!" : ""));
+    setText(document.getElementById("time"), String(Math.ceil(state.timeLeft)));
+    var o = oddsFor(state.elapsed);
+    setText(document.getElementById("oddsWeed"), "🌱 Gulma: " + o.weed + "%/petak");
+    setText(document.getElementById("oddsStar"), "⭐ Bintang: " + o.star + "%/hari");
+    setText(document.getElementById("oddsBee"), "🐝 Lebah: aktif");
+    var nd = nextDayInfo(state.elapsed);
+    setText(document.getElementById("oddsNext"), nd.last ? "Hari terakhir: Dingin ❄️" : "Hari berikut: " + nd.name + " " + nd.emoji + " (" + nd.inSeconds + " dtk)");
+    setText(document.getElementById("tradeoff"), currentTradeoff());
+  }
+  function updateInventory(){
+    for (var i=0;i<CROPS.length;i++){
+      setText(document.getElementById("seedcount-" + i), String(state.seeds[i]));
+      var chip = document.getElementById("seed-" + i);
+      if (chip){
+        chip.classList.toggle("sel", state.selectedSeed === i);
+        chip.disabled = state.seeds[i] <= 0 && state.selectedSeed !== i;
+      }
+    }
+    var parts = [];
+    for (var j=0;j<CROPS.length;j++) parts.push(CROPS[j].emoji + "×" + state.harvestedBy[j]);
+    setText(document.getElementById("harvestBar"), "Panen: " + parts.join(" "));
+  }
+  function selectSeed(i){
+    if (i < 0 || i >= CROPS.length) return false;
+    state.selectedSeed = i;
+    updateInventory();
+    return true;
+  }
+  function addPopup(x, y, text, color){ state.popups.push({x:x, y:y, text:text, color:color || "#facc15", life:0.9}); }
+
+  // --- Aksi utama: cangkul / tanam / siram / panen / cabut gulma / cairkan es ---
+  function actOnPlot(p){
+    if (!state.running || state.paused || state.over || state.traderOpen) return false;
+    state.clicks += 1;
+    var c = plotCenter(p);
+    if (p.weed){
+      p.weed = false;
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, "Gulma dicabut!", "#86efac");
+      tone(300, 0.12, "triangle", 0.09, 0);
+      updateHUD();
+      return true;
+    }
+    if (p.frozen){
+      p.frozen = false;
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, "Es Pecah!", "#7dd3fc");
+      soundCrack();
+      updateHUD();
+      return true;
+    }
+    if (p.state === "empty"){
+      p.state = "tilled";
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, "Dicangkul!", "#d6a05a");
+      soundTill();
+      updateHUD();
+      return true;
+    }
+    if (p.state === "tilled"){
+      var crop = CROPS[state.selectedSeed];
+      if (state.seeds[state.selectedSeed] <= 0){
+        state.streak = 0; state.combo = 1;
+        addPopup(c.x, c.y - 20, "Benih " + crop.name + " habis!", "#f87171");
+        soundBad();
+        updateHUD();
+        return false;
+      }
+      state.seeds[state.selectedSeed] -= 1;
+      p.state = "planted"; p.crop = crop; p.growth = 0; p.watered = 0; p.honey = false; p.ripeNoted = false;
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, crop.emoji + " Ditanam!", crop.color);
+      soundPlant();
+      if (crop.rare){
+        // Trade-off Bintang: +50, tapi 3 gulma tumbuh di petak acak.
+        var spawned = spawnWeeds(3, p);
+        addLog("⭐ Benih Bintang ditanam — " + spawned + " gulma tumbuh di ladang!");
+        addPopup(c.x, c.y - 46, "3 gulma tumbuh!", "#f87171");
+      }
+      updateHUD(); updateInventory();
+      return true;
+    }
+    if (p.state === "planted" && p.growth < 1){
+      p.watered = seasonForDay(state.day).name === "Panas" ? 4 : 8;
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, "💧 Disiram! (tumbuh 2x)", "#7dd3fc");
+      soundWater();
+      updateHUD();
+      return true;
+    }
+    if (p.state === "planted" && p.growth >= 1){
+      var pts = comboPoints(p.crop.points, state.combo);
+      if (p.honey) pts *= 2;
+      else if (state.honeyBoost > 0) pts *= 2;
+      state.score += pts;
+      state.harvested += 1;
+      var idx = CROPS.indexOf(p.crop);
+      state.harvestedBy[idx] += 1;
+      state.streak += 1;
+      state.combo = comboFor(state.streak);
+      if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+      var wasHoney = p.honey, wasRare = p.crop.rare, cropName = p.crop.name;
+      p.state = "tilled"; p.crop = null; p.growth = 0; p.watered = 0; p.honey = false; p.frozen = false; p.ripeNoted = false;
+      state.hits += 1;
+      addPopup(c.x, c.y - 20, "+" + pts + (wasHoney ? " Madu! +2x" : "") + (state.combo > 1 ? "  x" + state.combo : ""), "#facc15");
+      if (wasRare) soundStar(); else soundHarvest();
+      var newStage = treeStage(state.score);
+      if (newStage > state.treeStageShown){
+        state.treeStageShown = newStage;
+        addLog("🌳 Pohon Panen: " + treeStageName(state.score) + " (skor " + state.score + ")");
+      }
+      if (wasHoney){
+        // Trade-off Madu: panen 2x 10 detik, tapi gulma tumbuh 2x lebih cepat.
+        state.honeyBoost = 10;
+        addLog("🍯 Panen Madu — poin 2x 10 dtk, gulma lebih cepat!");
+      }
+      if (wasRare) addLog("⭐ Bintang dipanen +" + pts + "!");
+      updateHUD(); updateInventory();
+      return true;
+    }
+    return false;
+  }
+  function moveFarmer(col, row){
+    state.farmer.col = Math.max(0, Math.min(FIELD.cols - 1, col));
+    state.farmer.row = Math.max(0, Math.min(FIELD.rows - 1, row));
+  }
+  function farmerPlot(){
+    return state.plots[state.farmer.row * FIELD.cols + state.farmer.col];
+  }
+  function clickAt(x, y){
+    if (!state.running || state.paused || state.over || state.traderOpen) return false;
+    var p = plotAt(x, y);
+    if (!p) return false;
+    moveFarmer(p.col, p.row);
+    return actOnPlot(p);
+  }
+  // Gulma: tumbuh di petak acak (bukan petak yang baru ditanami Bintang).
+  function spawnWeeds(n, exceptPlot){
+    var free = [];
+    for (var i=0;i<state.plots.length;i++){
+      var p = state.plots[i];
+      if (p !== exceptPlot && !p.weed) free.push(p);
+    }
+    var count = 0;
+    for (var k=0;k<n && free.length>0;k++){
+      var pick = free.splice(Math.floor(Math.random()*free.length), 1)[0];
+      pick.weed = true;
+      count++;
+    }
+    if (count > 0) addLog("🌱 " + count + " gulma tumbuh di ladang — cabut sebelum tanaman di sebelahnya melambat!");
+    return count;
+  }
+  function spawnWeed(){
+    return spawnWeeds(1, null);
+  }
+  // Lebah Madu: tanaman yang disentuh lebah jadi Tanaman Madu (panen 2x).
+  function beeTouchCheck(){
+    var b = beePos(state.elapsed);
+    for (var i=0;i<state.plots.length;i++){
+      var p = state.plots[i];
+      if (p.state !== "planted" || p.honey || p.growth >= 1) continue;
+      var c = plotCenter(p);
+      var dx = c.x - b.x, dy = c.y - b.y;
+      if (dx*dx + dy*dy <= 70*70){
+        p.honey = true;
+        addPopup(c.x, c.y - 20, "Madu! +2x", "#facc15");
+        soundHoney();
+        addLog("🐝 Lebah menyentuh " + p.crop.name + " — jadi Tanaman Madu (panen 2x)!");
+      }
+    }
+  }
+  // Angin Gugur: benih liar tertiup ke petak olahan yang kosong.
+  function wildSeed(){
+    var tilled = [];
+    for (var i=0;i<state.plots.length;i++){
+      var p = state.plots[i];
+      if (p.state === "tilled" && !p.weed) tilled.push(p);
+    }
+    if (tilled.length === 0) return false;
+    var p = tilled[Math.floor(Math.random()*tilled.length)];
+    var pool = CROPS.slice(0, 4);
+    var crop = pool[Math.floor(Math.random()*pool.length)];
+    p.state = "planted"; p.crop = crop; p.growth = 0; p.watered = 0; p.honey = false; p.ripeNoted = false;
+    addLog("🍃 Benih liar tertiup angin — " + crop.name + " tumbuh di petak (" + (p.col+1) + "," + (p.row+1) + ")!");
+    return true;
+  }
+  // Musim Dingin: tanaman yang tumbuh bisa membeku (tumbuh berhenti sampai dicairkan).
+  function freezeCheck(dt){
+    if (dayFor(state.elapsed) !== 4) return;
+    for (var i=0;i<state.plots.length;i++){
+      var p = state.plots[i];
+      if (p.state === "planted" && p.growth < 1 && !p.frozen && Math.random() < dt * 0.03){
+        p.frozen = true;
+        addLog("🧊 " + p.crop.name + " di petak (" + (p.col+1) + "," + (p.row+1) + ") membeku — klik untuk mencairkan!");
+      }
+    }
+  }
+
+  function endGame(reason){
+    if (state.over) return;
+    state.over = true; state.running = false;
+    closeTrader();
+    var acc = state.clicks > 0 ? Math.round(100 * state.hits / state.clicks) : 0;
+    setText(document.getElementById("winScore"), String(state.score));
+    setText(document.getElementById("winHarvested"), String(state.harvested));
+    setText(document.getElementById("winBestCombo"), "x" + state.bestCombo);
+    setText(document.getElementById("winAccuracy"), acc + "%");
+    var rank = state.score >= 400 ? "Petani Legendaris" : (state.score >= 250 ? "Petani Hebat" : "Petani Andal");
+    var stars = state.score >= 400 ? "★★★" : (state.score >= 250 ? "★★" : "★");
+    var rankEl = document.getElementById("winRank");
+    if (rankEl) rankEl.innerHTML = rank + ' <span class="stars">' + stars + '</span>';
+    var msg = reason === "time"
+      ? "Waktu habis! Kebunmu menghasilkan panen yang baik hari ini."
+      : "Panen selesai!";
+    setText(document.getElementById("winMsg"), msg);
+    setText(document.getElementById("winTree"), "Pohon Panen: " + treeStageName(state.score) + " (skor " + state.score + ")");
+    addLog("🏁 Panen selesai — skor " + state.score + ", " + state.harvested + " tanaman dipanen.");
+    var win = document.getElementById("winOverlay");
+    if (win) win.classList.remove("hidden");
+    updateHUD(); updateInventory();
+    soundWin();
+  }
+  function startGame(){
+    state.running = true; state.paused = false; state.over = false; state.traderOpen = false;
+    state.score = 0; state.streak = 0; state.combo = 1; state.bestCombo = 1;
+    state.harvested = 0; state.harvestedBy = [0,0,0,0,0];
+    state.seeds = [6,4,2,1,0]; state.selectedSeed = 0;
+    state.clicks = 0; state.hits = 0; state.elapsed = 0; state.timeLeft = GAME_LEN; state.day = 1;
+    state.plots = newPlots(); state.farmer = {col:2, row:1};
+    state.popups = []; state.log = []; state.honeyBoost = 0; state.treeStageShown = 0; state.hudTimer = 0;
+    state.weedTimer = 9; state.wildTimer = 5; state.lastFrame = 0;
+    currentOffer = null;
+    closeTrader();
+    document.getElementById("titleOverlay").classList.add("hidden");
+    document.getElementById("winOverlay").classList.add("hidden");
+    document.getElementById("pauseOverlay").classList.add("hidden");
+    updateHUD(); updateInventory();
+    addLog("🌱 Hari 1 — musim Semi. Paket benih pagi: 🥕×6 🍅×4 🎃×2 🍉×1.");
+    openTrader(1);
+  }
+  function togglePause(){
+    if (!state.running || state.over) return;
+    state.paused = !state.paused;
+    var ov = document.getElementById("pauseOverlay");
+    if (ov) ov.classList.toggle("hidden", !state.paused);
+    var b = document.getElementById("pauseBtn");
+    if (b) b.textContent = state.paused ? "Lanjut (P)" : "Jeda (P)";
+  }
+  function toggleSound(){
+    state.soundOn = !state.soundOn;
+    var b = document.getElementById("muteBtn");
+    if (b) b.textContent = state.soundOn ? "Suara: Nyala" : "Suara: Mati";
+    if (state.soundOn) tone(520, 0.15, "sine", 0.08, 0);
+  }
+  function morningDelivery(day){
+    state.seeds[0] += 2; state.seeds[1] += 1;
+    addLog("📦 Paket benih pagi Hari " + day + ": +2 🥕, +1 🍅.");
+    updateInventory();
+  }
+
+  // --- Gambar ---
+  function drawSun(season){
+    var sx = W - 90, sy = 96;
+    var hot = season && season.name === "Panas";
+    var cold = season && season.name === "Dingin";
+    ctx.save();
+    ctx.fillStyle = cold ? "rgba(226,232,240,0.9)" : "rgba(250,204,21,0.9)";
+    ctx.beginPath(); ctx.arc(sx, sy, hot ? 42 : 34, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = cold ? "rgba(226,232,240,0.4)" : "rgba(250,204,21,0.5)"; ctx.lineWidth = 3;
+    for (var i=0;i<8;i++){
+      var a = i * Math.PI/4;
+      ctx.beginPath(); ctx.moveTo(sx + Math.cos(a)*42, sy + Math.sin(a)*42);
+      ctx.lineTo(sx + Math.cos(a)*56, sy + Math.sin(a)*56); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawCloud(c){
+    ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, 46*c.s, 16*c.s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.ellipse(c.x - 26*c.s, c.y + 6*c.s, 30*c.s, 12*c.s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.ellipse(c.x + 28*c.s, c.y + 6*c.s, 32*c.s, 13*c.s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function drawTree(){
+    var stage = treeStage(state.score);
+    var baseY = H - 46;
+    var trunkH = [90, 150, 210][stage];
+    var tx = 78;
+    ctx.save();
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(tx - 9, baseY - trunkH, 18, trunkH);
+    ctx.beginPath(); ctx.moveTo(tx - 9, baseY - trunkH + 30); ctx.lineTo(tx - 42, baseY - trunkH - 10);
+    ctx.lineTo(tx - 30, baseY - trunkH + 34); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx + 9, baseY - trunkH + 44); ctx.lineTo(tx + 44, baseY - trunkH + 4);
+    ctx.lineTo(tx + 32, baseY - trunkH + 48); ctx.closePath(); ctx.fill();
+    var topY = baseY - trunkH - 18;
+    ctx.fillStyle = stage === 2 ? "#15803d" : "#22c55e";
+    ctx.beginPath(); ctx.arc(tx, topY, 52, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tx - 40, topY + 22, 34, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tx + 40, topY + 22, 34, 0, Math.PI*2); ctx.fill();
+    ctx.font = "22px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (stage === 0) ctx.fillText("🌱", tx, topY - 8);
+    else if (stage === 1){
+      ctx.font = "20px serif";
+      ctx.fillText("🌸", tx - 30, topY - 10);
+      ctx.fillText("🌸", tx + 28, topY - 16);
+      ctx.fillText("🌸", tx, topY + 18);
+    } else {
+      ctx.fillText("🍎", tx - 30, topY - 8);
+      ctx.fillText("🍊", tx + 30, topY - 12);
+      ctx.fillText("🍓", tx, topY + 20);
+      ctx.fillText("🍐", tx - 8, topY - 34);
+    }
+    ctx.font = "bold 13px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fillText("Pohon Panen", tx, baseY + 16);
+    ctx.restore();
+  }
+  function drawBee(){
+    var b = beePos(state.elapsed);
+    ctx.save();
+    ctx.fillStyle = "rgba(250,204,21,0.5)";
+    for (var k=1;k<=5;k++){
+      var tb = beePos(state.elapsed - k*0.08);
+      ctx.beginPath(); ctx.arc(tb.x, tb.y, 3, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🐝", b.x, b.y);
+    ctx.restore();
+  }
+  function drawTrader(){
+    // Pak Jo si Pedagang Pasar berdiri di kanan ladang, dengan tanda "!" saat ada tawaran.
+    var tx = 1215, ty = 600;
+    ctx.save();
+    ctx.font = "46px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🧑‍🦳", tx, ty);
+    ctx.font = "bold 13px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fillText("Pak Jo", tx, ty + 40);
+    if (state.traderOpen){
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.arc(tx + 26, ty - 34, 14, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#111827"; ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.fillText("!", tx + 26, ty - 33);
+    }
+    ctx.restore();
+  }
+  function drawFarmer(){
+    // Petani dengan cangkul, berdiri di petaknya.
+    var p = farmerPlot();
+    var c = plotCenter(p);
+    var fx = c.x, fy = c.y + 6;
+    ctx.save();
+    // cangkul: gagang + mata
+    ctx.strokeStyle = "#78350f"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(fx + 18, fy - 34); ctx.lineTo(fx + 34, fy + 8); ctx.stroke();
+    ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(fx + 34, fy + 8); ctx.lineTo(fx + 46, fy + 2); ctx.stroke();
+    ctx.font = "44px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🧑‍🌾", fx, fy);
+    ctx.restore();
+  }
+  function drawPlot(p){
+    var rc = plotRect(p.col, p.row);
+    ctx.save();
+    // alas petak
+    ctx.fillStyle = p.state === "empty" ? "rgba(34,197,94,0.25)" : "#8b5a2b";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 10); else ctx.rect(rc.x, rc.y, rc.w, rc.h);
+    ctx.fill();
+    ctx.strokeStyle = p.state === "empty" ? "rgba(134,239,172,0.5)" : "#5b3a1a";
+    ctx.lineWidth = 2; ctx.stroke();
+    if (p.state === "tilled" || p.state === "planted"){
+      // alur tanah olahan
+      ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 3;
+      for (var f=1;f<4;f++){
+        var fy = rc.y + (rc.h / 4) * f;
+        ctx.beginPath(); ctx.moveTo(rc.x + 10, fy); ctx.lineTo(rc.x + rc.w - 10, fy); ctx.stroke();
+      }
+    }
+    if (p.state === "planted" && p.crop){
+      var c = plotCenter(p);
+      var st = stageOf(p);
+      if (p.honey){
+        ctx.save(); ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 44, 0, Math.PI*2);
+        ctx.fillStyle = "rgba(245,158,11,0.35)"; ctx.fill(); ctx.restore();
+      }
+      if (p.crop.rare){
+        ctx.save(); ctx.shadowColor = "#facc15"; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 44, 0, Math.PI*2);
+        ctx.fillStyle = "rgba(250,204,21,0.3)"; ctx.fill(); ctx.restore();
+      }
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (st === 0){
+        ctx.font = "26px serif"; ctx.fillText("🌱", c.x, c.y);
+      } else if (st === 1){
+        ctx.font = "30px serif"; ctx.fillText("🌿", c.x, c.y);
+      } else if (st === 2){
+        ctx.font = "30px serif"; ctx.fillText(p.crop.emoji, c.x, c.y);
+        ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.fillText(Math.round(p.growth * 100) + "%", c.x, c.y + 26);
+      } else {
+        ctx.font = (p.crop.big ? 46 : 40) + "px serif";
+        ctx.fillText(p.crop.emoji, c.x, c.y - 4);
+        ctx.fillStyle = "#fde68a"; ctx.font = "bold 12px system-ui, sans-serif";
+        ctx.fillText("MATANG!", c.x, c.y + 30);
+      }
+      if (p.watered > 0){
+        ctx.font = "18px serif"; ctx.fillText("💧", rc.x + rc.w - 16, rc.y + 16);
+      }
+      if (p.frozen){
+        ctx.beginPath(); ctx.arc(c.x, c.y, 46, 0, Math.PI*2);
+        ctx.fillStyle = "rgba(165,243,252,0.5)"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = "20px serif"; ctx.fillText("❄️", c.x, c.y - 52);
+      }
+    }
+    if (p.weed){
+      var wc = plotCenter(p);
+      ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🌱", wc.x - 34, wc.y + 34);
+      ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#f87171";
+      ctx.fillText("GULMA!", wc.x - 34, wc.y + 52);
+    }
+    // label koordinat kecil untuk orientasi
+    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = "10px system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText((p.col+1) + "," + (p.row+1), rc.x + 6, rc.y + 5);
+    ctx.restore();
+  }
+  function draw(){
+    if (!ctx) return;
+    ctx.save();
+    var season = seasonForDay(state.day);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, season.skyTop); g.addColorStop(0.55, season.skyMid); g.addColorStop(1, season.skyBot);
+    ctx.fillStyle = g; ctx.fillRect(-20, -20, W+40, H+40);
+    drawSun(season);
+    for (var ci=0; ci<clouds.length; ci++) drawCloud(clouds[ci]);
+    drawBee();
+    // daun gugur / salju, posisi deterministik dari waktu
+    if (seasonIndex(state.elapsed) === 2){
+      ctx.font = "20px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (var li=0; li<12; li++){
+        var lx = ((li*173 + state.elapsed*40) % (W+40)) - 20;
+        var ly = ((li*97 + state.elapsed*70) % (H-120)) + 20;
+        ctx.fillText("🍂", lx, ly);
+      }
+    }
+    if (seasonIndex(state.elapsed) === 3){
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (var si=0; si<24; si++){
+        var sx2 = ((si*211 + state.elapsed*15) % W);
+        var sy2 = ((si*131 + state.elapsed*35) % H);
+        ctx.beginPath(); ctx.arc(sx2, sy2, 3, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    // pegunungan latar
+    ctx.fillStyle = "#86efac";
+    ctx.beginPath(); ctx.moveTo(0, H-140);
+    ctx.lineTo(180, H-260); ctx.lineTo(360, H-160); ctx.lineTo(560, H-280);
+    ctx.lineTo(760, H-170); ctx.lineTo(960, H-260); ctx.lineTo(1150, H-180); ctx.lineTo(W, H-220);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.moveTo(0, H-80);
+    ctx.lineTo(240, H-150); ctx.lineTo(520, H-90); ctx.lineTo(820, H-160);
+    ctx.lineTo(1080, H-100); ctx.lineTo(W, H-140); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    // tanah + rumput (warna mengikuti musim)
+    ctx.fillStyle = season.ground; ctx.fillRect(-20, H-46, W+40, 66);
+    ctx.fillStyle = season.grass; ctx.fillRect(-20, H-46, W+40, 12);
+    // judul ladang
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "bold 15px system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("🌾 Ladang — 18 petak  •  Hari " + state.day + " • " + season.name + " " + season.emoji, FIELD.x, FIELD.y - 22);
+    drawTree();
+    for (var i=0;i<state.plots.length;i++) drawPlot(state.plots[i]);
+    drawTrader();
+    drawFarmer();
+    // popup skor
+    ctx.font = "bold 20px system-ui, sans-serif"; ctx.textAlign = "center";
+    for (var pi=0; pi<state.popups.length; pi++){
+      var p = state.popups[pi];
+      ctx.globalAlpha = Math.min(1, p.life / 0.5);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+    // spanduk pergantian hari — di langit atas, jauh di atas label ladang
+    if (dayBanner){
+      ctx.fillStyle = "rgba(15,23,42,0.85)";
+      var bw = 520;
+      ctx.fillRect((W-bw)/2, 56, bw, 56);
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 26px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(dayBanner.text, W/2, 92);
+    }
+    if (!state.running && !state.over){
+      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "bold 30px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Klik \"Mulai Bertani\" untuk bermain", W/2, H/2);
+    }
+    ctx.restore();
+  }
+
+  function frame(now){
+    var dt = 0.016;
+    if (state.lastFrame && now) dt = Math.min(0.05, (now - state.lastFrame)/1000);
+    state.lastFrame = now || 0;
+    if (state.running && !state.paused && !state.over && !state.traderOpen){
+      state.elapsed += dt;
+      state.timeLeft = Math.max(0, GAME_LEN - state.elapsed);
+      if (state.honeyBoost > 0){
+        state.honeyBoost -= dt;
+        if (state.honeyBoost <= 0){
+          state.honeyBoost = 0;
+          addLog("🍯 Madu habis — kecepatan gulma kembali normal.");
+          updateHUD();
+        }
+      }
+      state.hudTimer -= dt;
+      if (state.hudTimer <= 0){ state.hudTimer = 0.5; updateHUD(); }
+      // pergantian hari tiap 15 detik — musim baru + paket benih + tawaran Pak Jo
+      var d = dayFor(state.elapsed);
+      if (d !== state.day){
+        state.day = d;
+        var s = seasonForDay(d);
+        dayBanner = {text: "Hari " + d + " — Musim " + s.name + " " + s.emoji + " — " + s.desc, life: 2.2};
+        addLog("Hari " + d + " — musim " + s.name + " " + s.emoji + " dimulai — " + s.desc);
+        tone(523, 0.18, "triangle", 0.09, 0); tone(784, 0.2, "triangle", 0.09, 0.1);
+        morningDelivery(d);
+        openTrader(d);
+        updateHUD();
+      }
+      if (dayBanner){
+        dayBanner.life -= dt;
+        if (dayBanner.life <= 0) dayBanner = null;
+      }
+      // gulma tumbuh berkala (lebih cepat saat Madu aktif atau musim Gugur)
+      var weedInterval = state.honeyBoost > 0 ? 4.5 : (state.day === 3 ? 6 : 9);
+      state.weedTimer -= dt;
+      if (state.weedTimer <= 0){
+        spawnWeed();
+        state.weedTimer = weedInterval;
+      }
+      // angin Gugur meniup benih liar tiap 5 detik
+      if (state.day === 3){
+        state.wildTimer -= dt;
+        if (state.wildTimer <= 0){ wildSeed(); state.wildTimer = 5; }
+      }
+      freezeCheck(dt);
+      // tumbuh: tiap petak bertanam tumbuh sesuai laju musim/air/gulma
+      for (var i=0;i<state.plots.length;i++){
+        var p = state.plots[i];
+        if (p.watered > 0) p.watered = Math.max(0, p.watered - dt * (seasonForDay(state.day).name === "Panas" ? 2 : 1));
+        if (p.state === "planted" && p.growth < 1){
+          var before = p.growth;
+          p.growth = Math.min(1, p.growth + growthRate(p) * dt);
+          if (before < 1 && p.growth >= 1 && !p.ripeNoted){
+            p.ripeNoted = true;
+            var cc = plotCenter(p);
+            addPopup(cc.x, cc.y - 20, p.crop.emoji + " Matang!", "#fde68a");
+          }
+        }
+      }
+      beeTouchCheck();
+      for (var pi=state.popups.length-1; pi>=0; pi--){
+        state.popups[pi].y -= 40*dt; state.popups[pi].life -= dt;
+        if (state.popups[pi].life <= 0) state.popups.splice(pi, 1);
+      }
+      for (var ci=0; ci<clouds.length; ci++){
+        clouds[ci].x += clouds[ci].v * dt;
+        if (clouds[ci].x > W + 80) clouds[ci].x = -80;
+      }
+      if (state.timeLeft <= 0){ endGame("time"); }
+    }
+    draw();
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(frame);
+  }
+
+  function canvasPoint(e){
+    var rect = canvas.getBoundingClientRect();
+    return {x:(e.clientX-rect.left) * (W/rect.width), y:(e.clientY-rect.top) * (H/rect.height)};
+  }
+  if (canvas && canvas.addEventListener){
+    canvas.addEventListener("click", function(e){
+      var pt = canvasPoint(e);
+      clickAt(pt.x, pt.y);
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "r" || k === "R"){ startGame(); return; }
+    if (k === "m" || k === "M"){ toggleSound(); return; }
+    if (k === "p" || k === "P"){ togglePause(); return; }
+    if (k === "Enter" && !state.running && !state.over){ startGame(); return; }
+    if (k >= "1" && k <= "5"){ selectSeed(Number(k) - 1); return; }
+    if (k === " "){ actOnPlot(farmerPlot()); if (e.preventDefault) e.preventDefault(); return; }
+    var f = state.farmer;
+    if (k === "ArrowUp" || k === "w" || k === "W"){ moveFarmer(f.col, f.row - 1); return; }
+    if (k === "ArrowDown" || k === "s" || k === "S"){ moveFarmer(f.col, f.row + 1); return; }
+    if (k === "ArrowLeft" || k === "a" || k === "A"){ moveFarmer(f.col - 1, f.row); return; }
+    if (k === "ArrowRight" || k === "d" || k === "D"){ moveFarmer(f.col + 1, f.row); return; }
+  });
+  var startBtn = document.getElementById("startBtn");
+  if (startBtn) startBtn.addEventListener("click", function(){ tone(520, 0.15, "sine", 0.08, 0); startGame(); });
+  var againBtn = document.getElementById("againBtn");
+  if (againBtn) againBtn.addEventListener("click", function(){ startGame(); });
+  var resumeBtn = document.getElementById("resumeBtn");
+  if (resumeBtn) resumeBtn.addEventListener("click", function(){ togglePause(); });
+  var restartBtn = document.getElementById("restartBtn");
+  if (restartBtn) restartBtn.addEventListener("click", function(){ startGame(); });
+  var pauseBtn = document.getElementById("pauseBtn");
+  if (pauseBtn) pauseBtn.addEventListener("click", function(){ togglePause(); });
+  var muteBtn = document.getElementById("muteBtn");
+  if (muteBtn) muteBtn.addEventListener("click", function(){ toggleSound(); });
+  var acceptBtn = document.getElementById("acceptOffer");
+  if (acceptBtn) acceptBtn.addEventListener("click", function(){ if (applyOffer()) soundTrade(); });
+  var declineBtn = document.getElementById("declineOffer");
+  if (declineBtn) declineBtn.addEventListener("click", function(){ addLog("Pak Jo: tawaran Hari " + (state.currentOffer ? state.currentOffer.day : state.day) + " ditolak."); closeTrader(); });
+  for (var si=0; si<CROPS.length; si++){
+    (function(idx){
+      var chip = document.getElementById("seed-" + idx);
+      if (chip) chip.addEventListener("click", function(){ selectSeed(idx); });
+    })(si);
+  }
+
+  // Screenshot modes: ?shot=start|play|dialogue|win
+  function getShot(){
+    try{ return new URLSearchParams(window.location.search).get("shot"); }
+    catch(e){ return null; }
+  }
+  function presetPlay(){
+    startGame();
+    closeTrader();
+    state.score = 210; state.harvested = 14; state.streak = 7; state.combo = 2; state.bestCombo = 3;
+    state.elapsed = 21.5; state.timeLeft = GAME_LEN - 21.5; state.day = 2;
+    state.seeds = [3, 2, 1, 1, 0]; state.selectedSeed = 1;
+    state.harvestedBy = [6, 5, 2, 1, 0];
+    var P = state.plots;
+    function setPlot(col, row, st, cropName, growth, extra){
+      var p = P[row * FIELD.cols + col];
+      p.state = st; p.crop = cropName ? cropByName(cropName) : null; p.growth = growth || 0;
+      if (extra) for (var k in extra) p[k] = extra[k];
+      return p;
+    }
+    setPlot(0, 0, "tilled", null, 0);
+    setPlot(1, 0, "planted", "Wortel", 0.2);
+    setPlot(2, 0, "planted", "Tomat", 0.5);
+    setPlot(3, 0, "planted", "Labu", 0.85);
+    setPlot(4, 0, "planted", "Semangka", 1, {ripeNoted:true});
+    setPlot(5, 0, "planted", "Bintang", 1, {honey:true, ripeNoted:true});
+    setPlot(0, 1, "planted", "Wortel", 1, {ripeNoted:true});
+    setPlot(1, 1, "planted", "Tomat", 0.4, {watered:5});
+    setPlot(2, 1, "empty", null, 0, {weed:true});
+    setPlot(3, 1, "planted", "Labu", 0.7, {honey:true});
+    setPlot(4, 1, "tilled", null, 0);
+    setPlot(5, 1, "planted", "Semangka", 0.6);
+    setPlot(0, 2, "planted", "Tomat", 1, {ripeNoted:true});
+    setPlot(1, 2, "empty", null, 0);
+    setPlot(2, 2, "planted", "Wortel", 0.9);
+    setPlot(3, 2, "tilled", null, 0, {weed:true});
+    setPlot(4, 2, "planted", "Labu", 0.3);
+    setPlot(5, 2, "planted", "Tomat", 1, {ripeNoted:true});
+    moveFarmer(3, 1);
+    dayBanner = null; // spanduk hari tidak ditampilkan di screenshot play — HUD + log sudah menunjukkan Hari 2
+    state.log = [];
+    addLog("🌱 Hari 1 — musim Semi. Paket benih pagi: 🥕×6 🍅×4 🎃×2 🍉×1.");
+    state.elapsed = 21.5;
+    addLog("Hari 2 — musim Panas ☀️ dimulai — Tumbuh 1,3x!");
+    addLog("📦 Paket benih pagi Hari 2: +2 🥕, +1 🍅.");
+    addLog("🐝 Lebah menyentuh Labu — jadi Tanaman Madu (panen 2x)!");
+    addLog("🌱 1 gulma tumbuh di ladang — cabut sebelum tanaman di sebelahnya melambat!");
+    state.honeyBoost = 6.2;
+    addPopup(560, 220, "+30  x2", "#f43f5e");
+    updateHUD(); updateInventory();
+  }
+  function applyShot(mode){
+    if (mode === "start"){
+      // layar judul tetap tampil
+    } else if (mode === "play"){
+      presetPlay();
+    } else if (mode === "dialogue"){
+      presetPlay();
+      state.day = 3;
+      state.elapsed = 32;
+      state.timeLeft = GAME_LEN - 32;
+      state.score = 120; state.harvestedBy = [8, 5, 2, 1, 0]; state.harvested = 16;
+      openTrader(3);
+    } else if (mode === "win"){
+      startGame();
+      closeTrader();
+      state.score = 210; state.harvested = 14; state.streak = 7; state.combo = 2; state.bestCombo = 3;
+      state.clicks = 16; state.hits = 14; state.elapsed = 60; state.timeLeft = 0; state.day = 4;
+      state.seeds = [1, 1, 0, 0, 0]; state.harvestedBy = [6, 5, 2, 1, 0];
+      updateHUD(); updateInventory();
+      endGame("time");
+    }
+    draw();
+    window.__shotReady = true;
+  }
+
+  window.__gameTest = {
+    CROPS:CROPS, SEASONS:SEASONS, FIELD:FIELD, DAY_LEN:DAY_LEN, DAYS:DAYS, GAME_LEN:GAME_LEN,
+    state:state, startGame:startGame, endGame:endGame, actOnPlot:actOnPlot, clickAt:clickAt,
+    plotAt:plotAt, plotRect:plotRect, plotCenter:plotCenter, moveFarmer:moveFarmer, farmerPlot:farmerPlot,
+    selectSeed:selectSeed, cropByName:cropByName, cropPoints:cropPoints, comboFor:comboFor, comboPoints:comboPoints,
+    dayFor:dayFor, seasonForDay:seasonForDay, seasonIndex:seasonIndex, windFor:windFor,
+    treeStage:treeStage, treeStageName:treeStageName, beePos:beePos, beeTouchCheck:beeTouchCheck,
+    growthRate:growthRate, stageOf:stageOf, hasWeedNeighbour:hasWeedNeighbour,
+    oddsFor:oddsFor, nextDayInfo:nextDayInfo, addLog:addLog, currentTradeoff:currentTradeoff, fmtTime:fmtTime,
+    spawnWeed:spawnWeed, spawnWeeds:spawnWeeds, wildSeed:wildSeed, freezeCheck:freezeCheck,
+    offerForDay:offerForDay, offerText:offerText, openTrader:openTrader, closeTrader:closeTrader, applyOffer:applyOffer,
+    togglePause:togglePause, toggleSound:toggleSound,
+    frame:frame, draw:draw, updateHUD:updateHUD, updateInventory:updateInventory
+  };
+
+  updateHUD(); updateInventory(); draw();
+  var shot = getShot();
+  if (shot) applyShot(shot);
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
