@@ -1,0 +1,14 @@
+# Hasil build lokal — jangan di-push
+out/
+
+# Kit resmi make.fun (besar, sudah di-download terpisah) — jangan di-push
+best-farming-game-20261210-0800-kit/
+kit.tar.gz
+
+# Bundle transcript hasil bundle (dibuat saat submit, berisi riwayat sesi)
+*.tar.gz
+
+# File sementara sistem
+.DS_Store
+node_modules/
+*.log
