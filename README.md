@@ -1,3 +1,6 @@
+[![Make the best farming game](https://make.fun/badge/best-farming-game-20261210-0800.svg)](https://make.fun/bounty/best-farming-game-20261210-0800)
+[![Rank](https://make.fun/badge/best-farming-game-20261210-0800/bagusmurahdigital/kebun-empat-musim/rank.svg)](https://make.fun/bounty/best-farming-game-20261210-0800)
+[![Reward](https://make.fun/badge/best-farming-game-20261210-0800/bagusmurahdigital/kebun-empat-musim/reward.svg)](https://make.fun/bounty/best-farming-game-20261210-0800)
 # Kebun Empat Musim
 
 Game farming lengkap yang dimainkan offline di browser desktop: olah 18 petak tanah, tanam 5 benih, siram sampai matang, panen sebanyak mungkin dalam 60 detik — 4 hari, 4 musim.
